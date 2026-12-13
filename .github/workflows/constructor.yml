@@ -1,0 +1,23 @@
+name: Constructor compatibility
+on: [pull_request]
+permissions:
+  contents: read
+
+jobs:
+  constructor:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      # Pepnet uses the Keras 2.3 pooling API.
+      - run: |
+          python -m pip install uv
+          uv pip install --system "pytest<9" numpy==1.23.5 scipy==1.10.1 pandas==1.5.3 \
+            scikit-learn==1.2.2 ujson keras==2.3.1 theano==1.0.5 pepnet==0.3.2 \
+            mhcnames pyensembl==2.3.13 "setuptools<81"
+      - run: python -m pytest -q test/test_fixed_length_predictor.py -k deprecated_epochs
+        env:
+          KERAS_BACKEND: theano
+          THEANO_FLAGS: blas.ldflags=,cxx=,device=cpu

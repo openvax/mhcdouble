@@ -10,8 +10,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import warnings
+
 import numpy as np
-from pepnet import Predictor, NumericInput, Output
 
 from sklearn.linear_model import LogisticRegressionCV
 from sklearn.model_selection import KFold
@@ -33,24 +34,26 @@ class FixedLengthPredictor(object):
             n_nterm=1,
             n_cterm=1,
             max_binding_core_iters=100,
-            epochs=20,
+            epochs=None,
             n_models=2,
             lr_penalty="l2",
             lr_solver="liblinear",
             combine_predictions_fn=np.max):
+        if epochs is not None:
+            warnings.warn(
+                "epochs has no effect on FixedLengthPredictor and will be removed",
+                DeprecationWarning,
+                stacklevel=2)
         self.binding_core_size = binding_core_size
-        self.binding_core_predictors = []
-        self.n_model = n_models
         self.models = []
         self.binding_core_predictors = []
         self.n_binding_cores_train = n_binding_cores_train
         self.n_binding_cores_predict = n_binding_cores_predict
         self.n_nterm = n_nterm
         self.n_cterm = n_cterm
-        self.epochs = epochs
         self.max_binding_core_iters = max_binding_core_iters
         self.n_models = n_models
-        self.lr_penalty =lr_penalty
+        self.lr_penalty = lr_penalty
         self.lr_solver = lr_solver
         self.combine_predictions_fn = combine_predictions_fn
 
@@ -60,18 +63,6 @@ class FixedLengthPredictor(object):
         return BindingCorePredictor(
             length=self.binding_core_size,
             max_iters=max_binding_core_iters)
-
-    def _make_nn_model(
-            self,
-            n_features,
-            dense_layer_sizes=[20],
-            batch_normalization=True):
-        return Predictor(
-                inputs=NumericInput(
-                    n_features,
-                    dense_layer_sizes=dense_layer_sizes,
-                    dense_batch_normalization=batch_normalization),
-                outputs=Output(1, activation="sigmoid"))
 
     def _make_lr_model(self):
         return LogisticRegressionCV(
@@ -353,15 +344,6 @@ class FixedLengthPredictor(object):
         else:
             assert hasattr(model, 'predict_scores')
             return model.predict_scores(X)
-
-    def _predict_scores(self, X):
-        """
-        Predict scores for encoded array
-        """
-        scores = np.zeros(len(X), dtype="float64")
-        for model in self.models:
-           scores += self._predict_model_scores(X, model)
-        return scores / self.n_models
 
     def fit_positive_sequence_groups(self, hit_sequence_groups, decoys_per_hit=10):
         n_hit_groups = len(hit_sequence_groups)
