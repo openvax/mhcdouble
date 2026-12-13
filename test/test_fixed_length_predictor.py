@@ -1,6 +1,14 @@
+import warnings
+
 from mhc2.fixed_length_predictor import FixedLengthPredictor
 import numpy as np
 import pytest
+
+
+def test_deprecated_epochs_default_is_silent():
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        FixedLengthPredictor()
 
 
 def test_deprecated_epochs_preserves_positional_arguments():
