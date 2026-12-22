@@ -7,7 +7,7 @@ from .fixed_length_predictor import FixedLengthPredictor
 from .binding_core_predictor import BindingCorePredictor
 from .convolutional import ConvolutionalPredictor
 
-__version__ = "0.0.0"
+__version__ = "0.0.1"
 
 __all__ = [
     "ModelCollection",
